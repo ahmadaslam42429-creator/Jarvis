@@ -276,8 +276,8 @@
         : 'You are JARVIS (Mark LV8), a sharp, concise, intelligent AI assistant. Keep replies clear and actionable.';
 
       try {
-        const endpoint = 'https://googleapis.com' + encodeURIComponent(key);
-        const res = await fetch(endpoint, {
+   
+        const res =     const endpoint = 'https://googleapis.com' + encodeURIComponent(key); await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
