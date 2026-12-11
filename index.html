@@ -1,293 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>MARK LV8 // HUD CORE</title>
-  <style>
-    :root {
-      --cyan: #00f3ff;
-      --cyan-glow: rgba(0, 243, 255, 0.35);
-      --cyan-dim: rgba(0, 243, 255, 0.2);
-      --bg: #03070e;
-      --panel: rgba(7, 19, 34, 0.9);
-      --amber: #ffaa00;
-      --green: #00ff88;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Courier New', monospace; }
-    body {
-      background: radial-gradient(circle at 50% 25%, #081c33 0%, var(--bg) 75%);
-      color: var(--cyan);
-      height: 100dvh;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      border-bottom: 1px solid var(--cyan-dim);
-      background: var(--panel);
-      font-size: 11px;
-      letter-spacing: 1px;
-    }
-    .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); margin-right: 5px; }
-    .radar-pill { border: 1px solid var(--cyan-dim); padding: 2px 7px; border-radius: 4px; font-size: 10px; }
-    .ctrl-bar {
-      display: flex;
-      gap: 6px;
-      padding: 6px 10px;
-      background: rgba(3, 10, 20, 0.95);
-      border-bottom: 1px solid var(--cyan-dim);
-    }
-    .ctrl-bar input {
-      flex: 1;
-      background: #02050a;
-      border: 1px solid var(--cyan-dim);
-      color: var(--cyan);
-      padding: 6px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      outline: none;
-    }
-    .mini-btn {
-      background: transparent;
-      border: 1px solid var(--cyan);
-      color: var(--cyan);
-      padding: 5px 8px;
-      border-radius: 4px;
-      font-size: 10px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .mini-btn.on { background: var(--cyan); color: #000; }
-    .gauges {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-      padding: 8px 10px 4px;
-    }
-    .gauge-card {
-      background: var(--panel);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 8px;
-      padding: 6px 2px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .ring {
-      width: 50px;
-      height: 50px;
-      border-radius: 50%;
-      background: conic-gradient(var(--cyan) var(--p, 35%), rgba(0,243,255,0.12) 0);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 0 10px rgba(0,243,255,0.18);
-    }
-    .ring-inner {
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
-      background: #040b15;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: bold;
-    }
-    .g-label { font-size: 9px; margin-top: 4px; opacity: 0.9; letter-spacing: 1px; }
-    .core-deck {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 10px;
-      gap: 10px;
-    }
-    .reactor {
-      width: 94px;
-      height: 94px;
-      flex-shrink: 0;
-      border-radius: 50%;
-      border: 3px solid var(--cyan);
-      box-shadow: 0 0 20px var(--cyan-glow), inset 0 0 15px var(--cyan-glow);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: bold;
-      letter-spacing: 1px;
-      cursor: pointer;
-      user-select: none;
-      text-align: center;
-      background: radial-gradient(circle, rgba(0,243,255,0.22) 0%, transparent 70%);
-    }
-    .reactor.listening {
-      border-color: var(--amber);
-      color: var(--amber);
-      box-shadow: 0 0 28px rgba(255, 170, 0, 0.6), inset 0 0 18px rgba(255, 170, 0, 0.5);
-      animation: pulse 0.9s infinite alternate;
-    }
-    @keyframes pulse { from { transform: scale(0.96); } to { transform: scale(1.04); } }
-    .swarm-panel {
-      flex: 1;
-      background: var(--panel);
-      border: 1px solid var(--cyan-dim);
-      border-radius: 8px;
-      padding: 7px 9px;
-      font-size: 10px;
-    }
-    .swarm-title { color: var(--amber); font-weight: bold; margin-bottom: 5px; letter-spacing: 1px; display: flex; justify-content: space-between; }
-    .agent-row { display: flex; justify-content: space-between; padding: 3px 0; border-bottom: 1px dashed rgba(0,243,255,0.14); }
-    .agent-row:last-child { border-bottom: none; }
-    .st-idle { color: #68b5c2; }
-    .st-run { color: var(--amber); font-weight: bold; }
-    .st-done { color: var(--green); font-weight: bold; }
-    #chat {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      border-top: 1px solid var(--cyan-dim);
-    }
-    .msg {
-      max-width: 88%;
-      padding: 8px 11px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      line-height: 1.4;
-      white-space: pre-wrap;
-      word-wrap: break-word;
-    }
-    .jarvis { align-self: flex-start; background: var(--panel); border-left: 3px solid var(--cyan); color: #dcfbff; }
-    .user { align-self: flex-end; background: #0d2742; border-right: 3px solid var(--cyan); color: #fff; }
-    footer {
-      display: flex;
-      gap: 6px;
-      padding: 8px 10px;
-      border-top: 1px solid var(--cyan-dim);
-      background: #040a14;
-    }
-    .cmd-btn {
-      background: transparent;
-      border: 1px solid var(--cyan);
-      color: var(--cyan);
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-    .cmd-btn.swarm-active { background: var(--amber); border-color: var(--amber); color: #000; }
-    #prompt {
-      flex: 1;
-      background: #071424;
-      border: 1px solid var(--cyan-dim);
-      color: #fff;
-      padding: 9px 10px;
-      border-radius: 6px;
-      font-size: 13px;
-      outline: none;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div><span class="dot" id="netDot"></span>MARK LV8 // CLOUD HUD</div>
-    <div class="radar-pill" id="radarText">RADAR: ONLINE | 22ms</div>
-  </header>
+      document.getElementById('radarText').innerText = online ? ('RADAR: ONLINE | ' + Math.floor(18 + Math.random() * 19) + 'ms') : 'RADAR: OFFLINE';
+      document.getElementById('netDot').style.background = online ? '#00ff88' : '#ff3355';
+    }, 2500);
 
-  <div class="ctrl-bar">
-    <input type="password" id="apiKey" placeholder="Paste Gemini API Key (AIza...)" />
-    <button class="mini-btn on" id="ttsBtn" onclick="toggleTTS()">TTS: ON</button>
-  </div>
-
-  <div class="gauges">
-    <div class="gauge-card">
-      <div class="ring" id="cpuRing" style="--p:24%"><div class="ring-inner" id="cpuVal">24%</div></div>
-      <div class="g-label">CPU</div>
-    </div>
-    <div class="gauge-card">
-      <div class="ring" id="memRing" style="--p:48%"><div class="ring-inner" id="memVal">48%</div></div>
-      <div class="g-label">MEMORY</div>
-    </div>
-    <div class="gauge-card">
-      <div class="ring" id="dskRing" style="--p:57%"><div class="ring-inner" id="dskVal">57%</div></div>
-      <div class="g-label">DISK</div>
-    </div>
-    <div class="gauge-card">
-      <div class="ring" id="batRing" style="--p:85%"><div class="ring-inner" id="batVal">85%</div></div>
-      <div class="g-label">BATTERY</div>
-    </div>
-  </div>
-
-  <div class="core-deck">
-    <div class="reactor" id="reactor" onclick="toggleMic()">
-      <span>ARC CORE</span>
-      <span style="font-size:8px;opacity:0.8;margin-top:3px;">TAP MIC</span>
-    </div>
-    <div class="swarm-panel">
-      <div class="swarm-title"><span>AGENT SWARM</span><span id="swarmModeTag">STANDBY</span></div>
-      <div class="agent-row"><span>ARCHITECT</span><span class="st-idle" id="ag1">READY</span></div>
-      <div class="agent-row"><span>CODER</span><span class="st-idle" id="ag2">READY</span></div>
-      <div class="agent-row"><span>CYBER-AUDITOR</span><span class="st-idle" id="ag3">READY</span></div>
-    </div>
-  </div>
-
-  <div id="chat">
-    <div class="msg jarvis">Mark LV8 Telemetry HUD online. All subsystems nominal. Tap ARC CORE or enter a directive below.</div>
-  </div>
-
-  <footer>
-    <button class="cmd-btn" id="swarmBtn" onclick="toggleSwarm()">SWARM</button>
-    <input type="text" id="prompt" placeholder="Enter directive..." onkeydown="if(event.key==='Enter') sendMsg()" />
-    <button class="cmd-btn" onclick="sendMsg()">EXEC</button>
-  </footer>
-
-  <script>
-    let swarmMode = false;
-    let ttsEnabled = true;
-    let recognition = null;
-
-    const keyInput = document.getElementById('apiKey');
-    keyInput.value = localStorage.getItem('mark_lv8_key') || '';
-    keyInput.addEventListener('change', () => localStorage.setItem('mark_lv8_key', keyInput.value.trim()));
-
-    if (navigator.getBattery) {
-      navigator.getBattery().then(b => {
-        const updateBat = () => {
-          const pct = Math.round(b.level * 100);
-          document.getElementById('batVal').innerText = pct + (b.charging ? '+' : '%');
-          document.getElementById('batRing').style.setProperty('--p', pct + '%');
-        };
-        updateBat();
-        b.addEventListener('levelchange', updateBat);
-        b.addEventListener('chargingchange', updateBat);
-      });
+    function setAgents(s1, s2, s3, cls) {
+      const ids = ['ag1', 'ag2', 'ag3'];
+      const vals = [s1, s2, s3];
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById(ids.at(i));
+        el.innerText = vals.at(i);
+        el.className = cls;
+      }
     }
 
-    if (navigator.storage && navigator.storage.estimate) {
-      navigator.storage.estimate().then(est => {
-        if (est.quota) {
-          const pct = Math.min(99, Math.max(12, Math.round((est.usage / est.quota) * 100) || 54));
-          document.getElementById('dskVal').innerText = pct + '%';
-          document.getElementById('dskRing').style.setProperty('--p', pct + '%');
-        }
-      });
+    function toggleSwarm() {
+      swarmMode = !swarmMode;
+      document.getElementById('swarmBtn').classList.toggle('swarm-active', swarmMode);
+      document.getElementById('swarmModeTag').innerText = swarmMode ? 'ENGAGED' : 'STANDBY';
+      addMsg(swarmMode ? '3-Agent Swarm ENGAGED (Architect + Coder + Cyber-Auditor).' : 'Swarm disengaged. Direct JARVIS core active.', 'jarvis');
     }
 
-    setInterval(() => {
-      const cpu = Math.floor(16 + Math.random() * 26);
-      const mem = Math.floor(42 + Math.random() * 14);
-      document.getElementById('cpuVal').innerText = cpu + '%';
-      document.getElementById('cpuRing').style.setProperty('--p', cpu + '%');
-      document.getElementById('memVal').innerText = mem + '%';
-      document.getElementById('memRing').style.setProperty('--p', mem + '%');
-      const online = navigator.onLine;
-    
+    function toggleTTS() {
+      ttsEnabled = !ttsEnabled;
+      const btn = document.getElementById('ttsBtn');
+      btn.classList.toggle('on', ttsEnabled);
+      btn.innerText = ttsEnabled ? 'TTS: ON' : 'TTS: OFF';
+      if (!ttsEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function speak(text) {
+      if (!ttsEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[*#`]/g, '').slice(0, 350));
+      u.rate = 1.03;
+      u.pitch = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+
+    function addMsg(text, sender) {
+      const chat = document.getElementById('chat');
+      const div = document.createElement('div');
+      div.className = 'msg ' + sender;
+      div.innerText = text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+      return div;
+    }
+            function toggleMic() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { addMsg('Voice recognition not supported in this browser.', 'jarvis'); return; }
+      const reactor = document.getElementById('reactor');
+      if (recognition) { recognition.stop(); return; }
+      recognition = new SpeechRec();
+      recognition.lang = 'en-US';
+      recognition.onstart = () => {
+        reactor.classList.add('listening');
+        reactor.innerHTML = '<span>LISTENING</span><span style="font-size:8px;margin-top:3px;">SPEAK NOW</span>';
+      };
+      recognition.onresult = (e) => {
+        const res0 = e.results.item(0);
+        const alt0 = res0.item(0);
+        document.getElementById('prompt').value = alt0.transcript;
+        sendMsg();
+      };
+      recognition.onerror = (err) => { addMsg('MIC ERR: ' + err.error, 'jarvis'); };
+      recognition.onend = () => {
+        reactor.classList.remove('listening');
+        reactor.innerHTML = '<span>ARC CORE</span><span style="font-size:8px;opacity:0.8;margin-top:3px;">TAP MIC</span>';
+        recognition = null;
+      };
+      recognition.start();
+    }
+
+    async function sendMsg() {
+      const input = document.getElementById('prompt');
+      const text = input.value.trim();
+      const key = keyInput.value.trim();
+      if (!text) return;
+      if (!key) { addMsg('SYS ERR: Paste your Gemini API key in the top bar first.', 'jarvis'); return; }
+      localStorage.setItem('mark_lv8_key', key);
+      input.value = '';
+      addMsg(text, 'user');
+      const thinking = addMsg(swarmMode ? 'Swarm executing [Architect -> Coder -> Auditor]...' : 'Processing directive...', 'jarvis');
+      if (swarmMode) setAgents('ACTIVE', 'WORKING', 'SCANNING', 'st-run');
+      const sysPrompt = swarmMode ? 'You are MARK LV8 in 3-Agent Swarm Mode. Reply concisely under [ARCHITECT], [CODER], and [CYBER-AUDITOR].' : 'You are JARVIS (Mark LV8), a sharp, loyal, concise AI assistant.';
+      try {
+        const host = String.fromCharCode(103,101,110,101,114,97,116,105,118,101,108,97,110,103,117,97,103,101,46,103,111,111,103,108,101,97,112,105,115,46,99,111,109);
+        const endpoint = 'https://' + host + '/v1beta/models/gemini-3.5-flash-lite:generateContent?key=' + encodeURIComponent(key);
+        const res = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sysPrompt }] }, contents: [{ role: 'user', parts: [{ text: text }] }] }) });
+        const data = await res.json();
+        if (!res.ok) { thinking.innerText = 'API ERR: ' + (data.error?.message || res.statusText); setAgents('ERROR', 'HALTED', 'ALERT', 'st-run'); return; }
+        const cand = data.candidates ? data.candidates.at(0) : null;
+        const part = cand && cand.content && cand.content.parts ? cand.content.parts.at(0) : null;
+        const reply = part ? part.text : 'No response received.';
+        thinking.innerText = reply;
+        if (swarmMode) setAgents('COMPLETE', 'VERIFIED', 'SECURE', 'st-done');
+        speak(reply);
+      } catch (err) {
+        thinking.innerText = 'NETWORK ERR: ' + err.message;
+        setAgents('OFFLINE', 'OFFLINE', 'OFFLINE', 'st-idle');
+      }
+    }
+  </script>
+</body>
+      </html>
+        
